@@ -6,17 +6,13 @@ A Flask web app that finds **connecting train routes** across the Indian rail ne
 
 > **Data warning.** The bundled dataset is **SAMPLE data**: station codes/names are real, but train numbers (`9xxxx`), names, timings and distances are invented. The UI shows a banner and a "Sample data" badge on every route. No live status or seat availability is shown anywhere.
 
-## Project summary (resume mapping)
-| Resume bullet | Where it lives |
-|---|---|
+## Project summary
 | Web application that finds direct and connecting routes from timetable data | `app.py`, `services/route_finder.py`; direct trains are the zero-change case of the same search |
 | Fewer train changes first, with transfer-time, schedule and operating-day validation | `RouteFinder.search` (rounds by train count, `MIN_TRANSFER_MINUTES`, `MAX_WAIT_MINUTES`, weekday check in `_departures`); tests in `tests/test_routes.py` |
 | SQLite database for trains, stations, stops and operating days, with CSV import | `database/schema.sql`; `python -m services.train_service --import-csv your_trains.csv --stations your_stations.json` |
 | Responsive HTML/CSS/JS interface integrated with Flask, REST APIs | `templates/`, `static/`; `/api/search`, `/api/stations`, `/api/train/<n>`, `/api/health` |
 
 CSV format (one row per stop): `train_number,train_name,sequence,station_code,arrival,departure,arrival_day,departure_day,distance_km,operating_days` with `HH:MM` times and operating days as `DAILY` or `MON;WED;FRI`. Rows are validated on import (unknown stations, bad times). Imported data is **not** marked verified unless you pass `--verified`, so the UI keeps its sample-data warning.
-
-Be accurate when presenting this: the bundled timetable is sample data, and no live railway API has been called (see section 8).
 
 ## 1. Problem statement
 Passengers travelling between two stations often find no direct train. Finding a workable two- or three-train journey by hand means checking timetables station by station, and it is easy to pick a connection that is missed by minutes. This project automates the search and validates every transfer against real timetable arithmetic.
@@ -139,7 +135,6 @@ Dates below: 2026-11-16 is a Monday, 2026-11-17 a Tuesday (the sample train 9000
 | – | Exact buffer | Solapur → Chennai | 90006 + 90007 with exactly 15 min is **accepted** |
 
 ## 11. Screenshots
-Add your own here after running the app (home page, results with timeline, rejected-connections panel, mobile view).
 
 ## 12. Limitations
 Timetable only (no delays, cancellations, fares or seat availability) · sample dataset is tiny and invented · one source→destination station pair (no "any Mumbai station") · same-station transfers only (no walking between nearby stations) · one fixed transfer time for every station · beam search is a heuristic · the whole timetable is held in memory.
@@ -147,12 +142,3 @@ Timetable only (no delays, cancellations, fares or seat availability) · sample 
 ## 13. Future enhancements
 Real dataset import and refresh job · per-station transfer times · multi-station cities · PostgreSQL · caching · maximum-total-duration filter · fare estimates · PNR-independent live delay overlay from a licensed provider.
 
-## 14. Demonstrating in a college viva (about 8 minutes)
-1. **Problem** (1 min): show Mumbai → Solapur has no direct train in the data.
-2. **Run the search** (2 min): point at the Recommended card, the 45-minute wait and the "catchable (min. 15)" label.
-3. **Show validation** (2 min): scroll to "Connections we rejected": the 10-minute link and the train that leaves before arrival.
-4. **Hard cases** (1 min): Mumbai → Chennai (2 changes, overnight, "+1 day"); Hyderabad → Chennai on a Tuesday (operating days).
-5. **Algorithm** (1 min): explain why BFS over stations fails (riding through stations is not a change) and why you search in rounds of trains.
-6. **Architecture and tests** (1 min): `route_finder.py` has no Flask or DB code; run `python -m unittest discover -s tests -v` live; show `/api/health` and `/api/search` in the browser or with `curl`.
-7. **Be honest about data**: say the dataset is sample data and how real data would plug in.
-Likely questions: complexity, why a beam, why transfer time is configurable, how overnight trains are modelled (day offsets), how you avoided fabricating data.
